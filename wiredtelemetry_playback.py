@@ -5,7 +5,7 @@ import numpy as np
 from PyQt5 import QtWidgets, QtCore
 import pyqtgraph as pg
 
-# CSV Column Header Definitions (27 variables matching the saved telemetry logs)
+# CSV Column Header Definitions (24 variables matching the saved telemetry logs)
 COLUMN_NAMES = [
     "t", "qw", "qx", "qy", "qz",
     "pitch_deg", "yaw_deg", "roll_deg",
@@ -14,15 +14,14 @@ COLUMN_NAMES = [
     "esc_top_us", "esc_bot_us",
     "servo_pitch_us", "servo_yaw_us",
     "pos_x", "pos_y", "target_pitch_deg", "target_yaw_deg", "target_altitude",
-    "dt_xy_interval_us", "dt_tvc_interval_us", "dt_esc_interval_us",
-    "battery_voltage", "battery_current", "battery_power"
+    "dt_xy_interval_us", "dt_tvc_interval_us", "dt_esc_interval_us"
 ]
 
 class FlightTelemetryReviewer(QtWidgets.QMainWindow):
     def __init__(self, filepath=None):
         super().__init__()
         self.setWindowTitle("Coaxial TVC Post-Flight Telemetry Reviewer")
-        self.resize(2800, 1800)
+        self.resize(1400, 900)
 
         # Data Storage Initialization
         self.data_df = pd.DataFrame(columns=COLUMN_NAMES)
@@ -94,7 +93,7 @@ class FlightTelemetryReviewer(QtWidgets.QMainWindow):
         self.plot_actuators.setXLink(self.plot_euler)
         self.plot_alt.setXLink(self.plot_euler)
 
-        # Right Side Layout: Top-Down 2D Position Plot & Battery Readouts
+        # Right Side Layout: Top-Down 2D Position Plot (X Vertical Up, Y Horizontal Left)
         right_layout = QtWidgets.QVBoxLayout()
 
         self.plot_pos_2d = pg.PlotWidget(title="2D Earth-Fixed Position (Top-Down View from Z)")
@@ -129,17 +128,7 @@ class FlightTelemetryReviewer(QtWidgets.QMainWindow):
         self.point_target_pos = self.plot_pos_2d.plot(
             pen=None, symbol='o', symbolSize=10, symbolBrush='c', name="Target Pos"
         )
-        right_layout.addWidget(self.plot_pos_2d, stretch=3)
-
-        # Battery Readouts (Three times larger font size: 39px)
-        batt_layout = QtWidgets.QHBoxLayout()
-        self.lbl_batt_v = QtWidgets.QLabel("Voltage: 0.00 V")
-        self.lbl_batt_i = QtWidgets.QLabel("Current: 0.00 A")
-        self.lbl_batt_p = QtWidgets.QLabel("Power: 0.00 W")
-        for lbl in (self.lbl_batt_v, self.lbl_batt_i, self.lbl_batt_p):
-            lbl.setStyleSheet("font-weight: bold; font-size: 39px;")
-            batt_layout.addWidget(lbl)
-        right_layout.addLayout(batt_layout, stretch=1)
+        right_layout.addWidget(self.plot_pos_2d)
 
         # Control panel buttons (e.g., CSV Load)
         btn_layout = QtWidgets.QHBoxLayout()
@@ -153,21 +142,10 @@ class FlightTelemetryReviewer(QtWidgets.QMainWindow):
         main_layout.addLayout(right_layout, stretch=1)
 
     def load_csv_file(self, filepath):
-        """Loads, prompts for time trimming in terminal, and parses static CSV telemetry log files supporting both 24 and 27 column formats."""
+        """Loads, prompts for time trimming in terminal, and parses static CSV telemetry log files with headers."""
         try:
             df = pd.read_csv(filepath, header=0)
             df = df.apply(pd.to_numeric, errors='coerce').dropna()
-            
-            # Support older 24-column CSV files by padding missing battery columns with 0.0
-            if len(df.columns) == 24:
-                df["battery_voltage"] = 0.0
-                df["battery_current"] = 0.0
-                df["battery_power"] = 0.0
-
-            for col in COLUMN_NAMES:
-                if col not in df.columns:
-                    df[col] = 0.0
-            df = df[COLUMN_NAMES]
             
             if not df.empty and 't' in df.columns:
                 t_min = df['t'].min()
@@ -252,16 +230,8 @@ class FlightTelemetryReviewer(QtWidgets.QMainWindow):
 
         target_pitch = self.data_df["target_pitch_deg"].values
         target_yaw = self.data_df["target_yaw_deg"].values
-        
         if len(target_pitch) > 0:
             self.point_target_pos.setData([target_yaw[-1]], [target_pitch[-1]])
-
-        # 5. Update Battery Telemetry Labels
-        if not self.data_df.empty:
-            last_row = self.data_df.iloc[-1]
-            self.lbl_batt_v.setText(f"Voltage: {last_row.get('battery_voltage', 0.0):.2f} V")
-            self.lbl_batt_i.setText(f"Current: {last_row.get('battery_current', 0.0):.2f} A")
-            self.lbl_batt_p.setText(f"Power: {last_row.get('battery_power', 0.0):.2f} W")
 
 if __name__ == "__main__":
     app = QtWidgets.QApplication(sys.argv)
