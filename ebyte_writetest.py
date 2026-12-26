@@ -8,9 +8,9 @@ import time
 import serial
 from serial.tools import list_ports
 
-DEFAULT_PORT = "COM10"
+DEFAULT_PORT = "COM9"
 DEFAULT_BAUD = 57600
-EXPECTED_FRAME = bytes([0xC0, 0x00, 0x00, 0x2E, 0x18, 0x04])
+EXPECTED_FRAME = bytes([0xC0, 0x00, 0x00, 0x25, 0x18, 0x04])
 READ_CMD = bytes([0xC1, 0xC1, 0xC1])
 
 

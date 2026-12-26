@@ -86,14 +86,14 @@ def main():
         lons = df_filtered["Longitude"].values
 
         map_center = [lats[0], lons[0]]
-        
+
         # Initialize map using ESRI World Imagery (Satellite) tiles (No API key required)
         m = folium.Map(
-            location=map_center, 
-            zoom_start=18, 
+            location=map_center,
+            zoom_start=18,
             control_scale=True,
             tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-            attr="Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community"
+            attr="Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community",
         )
 
         t_min, t_max = time_seconds.min(), time_seconds.max()
@@ -189,6 +189,33 @@ def main():
         print("[INFO] Rendering 2D deviation plot...")
         plt.tight_layout()
         plt.show()
+
+        # Second plot: RTK altitude variation over time
+        if "Altitude_m" in df_filtered.columns:
+            alt_mask = df_filtered["Altitude_m"].notna().values
+            if np.any(alt_mask):
+                alt_t = time_seconds[alt_mask]
+                alt_m = df_filtered["Altitude_m"].values[alt_mask]
+
+                plt.figure(figsize=(10, 5))
+                plt.plot(alt_t, alt_m, linewidth=1.5, color="tab:blue")
+                plt.ylim(alt_m.min(), alt_m.max())
+                plt.title(
+                    f"RTK Altitude vs. Time\nFile: {filename}",
+                    fontsize=14,
+                    fontweight="bold",
+                )
+                plt.xlabel("Elapsed Time (seconds)", fontsize=12)
+                plt.ylabel("Altitude (meters)", fontsize=12)
+                plt.grid(True, linestyle=":", alpha=0.6)
+
+                print("[INFO] Rendering RTK altitude vs. time plot...")
+                plt.tight_layout()
+                plt.show()
+            else:
+                print("[WARNING] No valid Altitude_m values found for altitude plot.")
+        else:
+            print("[WARNING] 'Altitude_m' column not found in CSV; skipping altitude plot.")
 
 
 if __name__ == "__main__":
