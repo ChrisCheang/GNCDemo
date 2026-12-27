@@ -825,8 +825,8 @@ static void pollRadioCommandsAndGNSS() {
 static void pollToFAltitude() {
   mavlink_message_t msg;
   mavlink_status_t status;
-  while (Serial4.available() > 0) {
-    uint8_t c = Serial4.read();
+  while (Serial6.available() > 0) {
+    uint8_t c = Serial6.read();
     if (mavlink_parse_char(MAVLINK_COMM_0, c, &msg, &status)) {
       if (msg.msgid == MAVLINK_MSG_ID_DISTANCE_SENSOR) {
         mavlink_distance_sensor_t dist;
@@ -926,7 +926,7 @@ void setup() {
 
   GNSS_SERIAL.begin(LC29H_BAUD);
   setupE28TransparentLink();
-  Serial4.begin(115200);
+  Serial6.begin(115200);
 
   script_start_micros = micros();
   calibration_start_micros = micros();
