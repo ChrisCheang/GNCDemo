@@ -234,9 +234,21 @@ class MissionControlWindow(QtWidgets.QMainWindow):
         self.lbl_state = QtWidgets.QLabel("State: 1: STARTUP")
         self.lbl_fix = QtWidgets.QLabel("GPS Fix: --")
         self.lbl_sats = QtWidgets.QLabel("Satellites: --")
+        self.lbl_imu_mode = QtWidgets.QLabel("IMU Mode: --")
+        self.lbl_mag_acc = QtWidgets.QLabel("Mag Acc: --")
+        self.lbl_quat_acc_deg = QtWidgets.QLabel("Quat Acc: --")
         self.lbl_ntrip = QtWidgets.QLabel("NTRIP -> Teensy (E28): --")
 
-        for lbl in (self.lbl_dt, self.lbl_state, self.lbl_fix, self.lbl_sats, self.lbl_ntrip):
+        for lbl in (
+            self.lbl_dt,
+            self.lbl_state,
+            self.lbl_fix,
+            self.lbl_sats,
+            self.lbl_imu_mode,
+            self.lbl_mag_acc,
+            self.lbl_quat_acc_deg,
+            self.lbl_ntrip,
+        ):
             lbl.setStyleSheet("font-size: 54px; font-weight: bold;")
             layout.addWidget(lbl)
 
@@ -349,6 +361,21 @@ class MissionControlWindow(QtWidgets.QMainWindow):
                     self.lbl_sats.setText(f"Satellites: {sats_str}")
 
             print(f"[E28 RX GNGGA] {gga}", flush=True)
+            return
+
+        if line.startswith("IMU,"):
+            parts = line.split(",")
+            if len(parts) >= 4:
+                imu_mode = parts[1].strip()
+                mag_acc = parts[2].strip()
+                quat_acc_deg = parts[3].strip()
+                if imu_mode:
+                    self.lbl_imu_mode.setText(f"IMU Mode: {imu_mode}")
+                if mag_acc:
+                    self.lbl_mag_acc.setText(f"Mag Acc: {mag_acc}")
+                if quat_acc_deg:
+                    self.lbl_quat_acc_deg.setText(f"Quat Acc: {quat_acc_deg} deg")
+                print(f"[E28 RX IMU] mode={imu_mode} mag_acc={mag_acc} quat_acc_deg={quat_acc_deg}", flush=True)
             return
 
         if line.startswith("STATE,"):
